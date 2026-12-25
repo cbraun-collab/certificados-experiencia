@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
 <meta name="theme-color" content="#FFFFFF">
 <title>Certificados de experiencia · SENERCOM</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
@@ -50,7 +51,7 @@ th{background:var(--dur);color:var(--teal);text-align:left;padding:7px 6px;font-
 .aviso{border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5;margin:8px 0}.aviso ul{margin:4px 0 0;padding-left:18px}
 .aviso.amb{background:var(--ambb);color:var(--amb)}.aviso.err{background:var(--rojob);color:var(--rojo)}.aviso.ok{background:var(--verdeb);color:var(--verde)}
 .chip{display:inline-block;border-radius:10px;padding:2px 9px;font-size:11.5px;font-weight:600;background:var(--gf);color:var(--gt);white-space:nowrap}
-.chip.FIRMADO{background:var(--verdeb);color:var(--verde)}.chip.REVISION,.chip.EMITIDO{background:var(--ambb);color:var(--amb)}.chip.ANULADO,.chip.no{background:var(--rojob);color:var(--rojo)}
+.chip.FIRMADO{background:var(--verdeb);color:var(--verde)}.chip.REVISION,.chip.EMITIDO,.chip.RECIBIDO{background:var(--ambb);color:var(--amb)}.chip.ANULADO,.chip.no{background:var(--rojob);color:var(--rojo)}
 .hoja{background:#fff;border:1px solid var(--gb);padding:30px 34px;font-family:Arial,sans-serif;font-size:13px;line-height:1.4;max-width:720px;margin:0 auto;color:#111}
 @media(max-width:560px){.hoja{padding:16px 12px;font-size:12px}}
 .hoja h2{text-align:center;font-size:20px;letter-spacing:6px;text-decoration:underline;margin:6px 0 14px}.hoja .s{text-align:justify;text-indent:36px}
@@ -66,7 +67,7 @@ th{background:var(--dur);color:var(--teal);text-align:left;padding:7px 6px;font-
 </head>
 <body>
 <header class="app"><img src="logo-senercom.png" alt="SENERCOM"><div><div class="h-tit">Certificados de experiencia</div><div class="h-sub" id="quien">FOR-COM-006</div></div><div class="h-iso">PWA-COM-…<br>código por asignar</div></header>
-<div class="cinta">EN PRUEBAS · los certificados hechos aquí no son válidos · no se envían correos</div>
+<div class="cinta">EN PRUEBAS · los certificados hechos aquí no son válidos · no se envían correos a clientes</div>
 <div class="layout"><nav class="menu" id="menu"></nav><main id="main"></main></div>
 <div class="velo" id="velo" role="status">Un momento…</div>
 <div class="pie">Datos tratados conforme a la Ley N° 19.628, modificada por la Ley N° 21.719 · DOC-SGC-016 · contacto@senercom.cl</div>
@@ -81,6 +82,7 @@ const ESPECIALIDADES = {
 };
 const NOTA_VALOR = 'Los valores corresponden al contrato original y no incluyen trabajos adicionales. Las cantidades incluyen todo lo ejecutado.';
 const SOLO_ADICIONAL = 'Ejecutada como adicional, sin valor informado';
+const NOTA_DATOS = 'Datos personales tratados según la Ley N° 19.628, modificada por la Ley N° 21.719 (DOC-SGC-016), solo para acreditar esta experiencia ante mandantes y en licitaciones. Consultas y derechos: contacto@senercom.cl';
 const COMUNES = [['mandante', 'Mandante (quien contrató)'], ['rut', 'RUT del mandante'], ['obra', 'Obra'], ['direccion', 'Ubicación'], ['contrato', 'Contrato u orden N°'], ['inicio', 'Fecha de inicio', 'f'], ['termino', 'Fecha de término', 'f'], ['alcance', 'Alcance de la especialidad'], ['total', 'Valor total del contrato, neto', 'n'], ['ingeniero', 'Profesional a cargo'], ['funcion', 'Función en la obra'], ['supervisor', 'Supervisor a cargo'], ['respaldo', 'Respaldo de las cantidades']];
 const vacio = (v) => !String(v == null ? '' : v).trim();
 function fechaValida(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); if (!m) return false; const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); return d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === +m[3]; }
@@ -132,18 +134,18 @@ function contenido(c) {
     parrafos: ['Las Obras se realizaron de acuerdo a las Bases Administrativas, Especificaciones Técnicas, Planos del Proyecto y fueron recepcionadas conformes.', 'Se otorga el presente certificado a petición de la Empresa Contratista, para los fines que estime conveniente y sin ulterior responsabilidad para nuestra Empresa.']
   };
 }
-const PASOS = { enviar: ['BORRADOR', 'REVISION'], devolver: ['REVISION', 'BORRADOR'], aprobar: ['REVISION', 'EMITIDO'], firmar: ['EMITIDO', 'FIRMADO'], anular: ['*', 'ANULADO'] };
+const PASOS = { enviar: ['BORRADOR', 'REVISION'], devolver: ['REVISION', 'BORRADOR'], aprobar: ['REVISION', 'EMITIDO'], firmar: ['EMITIDO', 'FIRMADO'], recibir: ['EMITIDO', 'RECIBIDO'], archivar: ['RECIBIDO', 'FIRMADO'], rechazar: ['RECIBIDO', 'EMITIDO'], anular: ['*', 'ANULADO'] };
 function siguienteFolio(todos, anio, prefijo) { const p = (prefijo || '') + 'CE-' + anio + '-', n = todos.map((x) => String(x.folio || '')).filter((x) => x.startsWith(p)).map((x) => +x.slice(p.length)); return p + String(Math.max(0, ...n) + 1).padStart(4, '0'); }
 function avanzar(c, accion, x, todos, obra) { // devuelve una copia; nunca cambia un firmado, salvo para anularlo
   const p = PASOS[accion]; if (!p) throw new Error('Acción no reconocida.');
   if (p[0] !== '*' && c.estado !== p[0]) throw new Error('El certificado está en ' + c.estado + ': esta acción no corresponde.');
   if (c.estado === 'ANULADO') throw new Error('El certificado ya está anulado.');
   const n = Object.assign({}, c, { estado: p[1] });
-  if (accion === 'aprobar' || accion === 'anular' || accion === 'devolver') if (x.perfil !== 'GERENCIA') throw new Error('Solo Gerencia puede hacer esto.');
+  if (['aprobar', 'anular', 'devolver', 'archivar', 'rechazar'].includes(accion)) if (x.perfil !== 'GERENCIA') throw new Error('Solo Gerencia puede hacer esto.');
   if (accion === 'enviar' || accion === 'aprobar') { const f = faltantes(c), k = controles(c, todos, obra); if (f.length) throw new Error('Faltan ' + f.length + ' datos.'); if (k.err.length) throw new Error(k.err[0]); }
   if (accion === 'aprobar') n.folio = siguienteFolio(todos, x.hoy.slice(0, 4), x.prefijo);
-  if (accion === 'firmar') {
-    const m = (x.firmas || {}).M, pantalla = x.modo === 'PANTALLA';
+  if (accion === 'firmar' || accion === 'recibir') { // recibir: firma por enlace; no vale como certificado hasta que Gerencia la archiva
+    const m = (x.firmas || {}).M, pantalla = x.modo === 'PANTALLA' || accion === 'recibir';
     if (pantalla ? !firmaValida(m) : !/\.pdf$/i.test(x.archivo || '')) throw new Error(pantalla ? 'Falta la firma del mandante.' : 'Sube el PDF firmado.');
     if (vacio(x.firmante) || vacio(x.cargo)) throw new Error('Falta el nombre o el cargo de quien firmó.');
     if (!rutValido(x.rutFirmante)) throw new Error('El RUT de quien firma falta o no es válido.');
@@ -151,9 +153,12 @@ function avanzar(c, accion, x, todos, obra) { // devuelve una copia; nunca cambi
     if (!fechaValida(x.fecha)) throw new Error('Falta la fecha de firma.');
     if (x.fecha < c.termino) throw new Error('La firma es anterior al término de los trabajos.');
     if (x.fecha > x.hoy) throw new Error('La fecha de firma está en el futuro.');
-    Object.assign(n, { firmante: x.firmante, cargo: x.cargo, rutFirmante: x.rutFirmante, cumplimiento: x.cumplimiento, fechaFirma: x.fecha, modoFirma: pantalla ? 'PANTALLA' : 'PAPEL', firmas: pantalla ? { M: m } : null, archivo: nombreArchivo(c) });
+    Object.assign(n, { firmante: x.firmante, cargo: x.cargo, rutFirmante: x.rutFirmante, cumplimiento: x.cumplimiento, fechaFirma: x.fecha, modoFirma: accion === 'recibir' ? 'ENLACE' : pantalla ? 'PANTALLA' : 'PAPEL', firmas: pantalla ? { M: m } : null, archivo: accion === 'recibir' ? '' : nombreArchivo(c) });
   }
-  if (accion === 'anular') { if (vacio(x.motivo)) throw new Error('Escribe el motivo.'); n.motivo = x.motivo; }
+  if (accion === 'archivar') n.archivo = nombreArchivo(c);
+  if (accion === 'anular' || accion === 'rechazar') if (vacio(x.motivo)) throw new Error('Escribe el motivo.');
+  if (accion === 'anular') n.motivo = x.motivo;
+  if (accion === 'rechazar') ['firmante', 'cargo', 'rutFirmante', 'cumplimiento', 'fechaFirma', 'modoFirma', 'firmas', 'enLinea', 'archivo'].forEach((k) => { delete n[k]; });
   return n;
 }
 function nombreArchivo(c) { return 'FOR-COM-006 ' + c.codigo + ' ' + c.esp + ' ' + c.folio + '.pdf'; }
@@ -174,8 +179,8 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const pesos = (n) => numero(n) >= 0 ? '$ ' + Math.round(numero(n)).toLocaleString('es-CL') : '';
 const dma = (f) => fechaValida(f) ? f.split('-').reverse().join('-') : esc(f || '');
 const hoy = () => S.hoy;
-const ESTADO = { BORRADOR: 'Borrador', REVISION: 'En revisión', EMITIDO: 'Por firmar', FIRMADO: 'Firmado', ANULADO: 'Anulado' };
-let S = null, OBRAS = [], token = '', vista = 'obras', abierto = null, sucio = false, ocupado = false, filtro = { esp: 'INC', anios: '7', min: '' }, fObra = { q: '', cual: 'terminadas' };
+const ESTADO = { BORRADOR: 'Borrador', REVISION: 'En revisión', EMITIDO: 'Por firmar', RECIBIDO: 'Firma por revisar', FIRMADO: 'Firmado', ANULADO: 'Anulado' };
+let PUB = null, S = null, OBRAS = [], token = '', vista = 'obras', abierto = null, sucio = false, ocupado = false, filtro = { esp: 'INC', anios: '7', min: '' }, fObra = { q: '', cual: 'terminadas' };
 // Pregunta al servidor. Solo las lecturas se reintentan; una escritura nunca.
 async function api(accion, datos, lectura) {
   if (!BACKEND) throw new Error('La app todavía no está conectada a su servidor.');
@@ -192,7 +197,8 @@ async function esperar(fn, texto) {
   if (ocupado) return; ocupado = true; $('velo').textContent = texto || 'Un momento…'; $('velo').classList.add('on');
   try { return await fn(); }
   catch (e) {
-    if (e.tipo === 'SESION') { token = ''; if (!S) puerta(e.message); else if (confirm(e.message + ' Lo que escribiste sigue en pantalla. ¿Entrar ahora?')) setTimeout(entrar, 0); }
+    if (e.tipo === 'SESION' && !PUB) { token = ''; if (!S) puerta(e.message); else if (confirm(e.message + ' Lo que escribiste sigue en pantalla. ¿Entrar ahora?')) setTimeout(entrar, 0); }
+    else if (PUB) { if (e.tipo === 'ENLACE' || e.tipo === 'BLOQUEO') pubFin('err', e.message); else { if (e.tipo === 'CODIGO') { PUB.c = null; pubPintar(); } alert(e.message); } }
     else if (!S) puerta(e.message);
     else { if (e.tipo === 'VERSION' || (e.tipo === 'RED' && !sucio)) try { await cargar(); sucio = false; pintar(); } catch (z) { /* se avisa el error original */ } alert(e.message); }
   } finally { ocupado = false; $('velo').classList.remove('on'); }
@@ -215,13 +221,15 @@ const MENU = [['obras', 'Obras'], ['certs', 'Certificados'], ['buscar', 'Buscar 
 function pintar() {
   if (!S) return puerta();
   $('menu').innerHTML = MENU.map(([k, t]) => '<button class="' + (k === vista ? 'on' : '') + '" onclick="ir(\'' + k + '\')">' + t + '</button>').join('');
-  $('main').innerHTML = abierto ? vCert(cert(abierto)) : { obras: vObras, certs: vCerts, buscar: vBuscar }[vista]();
+  $('main').innerHTML = vBloqueo() + (abierto ? vCert(cert(abierto)) : { obras: vObras, certs: vCerts, buscar: vBuscar }[vista]());
   prepararFirmas();
 }
 const dejar = () => !sucio || confirm('Hay cambios sin guardar. ¿Salir y perderlos?');
 async function ir(v) { if (!dejar()) return; if (sucio) { sucio = false; await esperar(cargar); } vista = v; abierto = null; pintar(); scrollTo(0, 0); }
-function abrir(id) { if (!dejar()) return; abierto = id; vista = 'certs'; TRAZOS = { M: [] }; pintar(); scrollTo(0, 0); }
+function abrir(id) { if (!dejar()) return; ENL = null; abierto = id; vista = 'certs'; TRAZOS = { M: [] }; pintar(); scrollTo(0, 0); }
 
+const vBloqueo = () => S.bloqueo ? '<div class="aviso err"><b>App bloqueada</b> desde el ' + esc(S.bloqueo.desde) + ': ' + esc(S.bloqueo.motivo) + ' No se crean certificados ni enlaces, y los enlaces enviados no abren. Lo guardado se puede seguir viendo.' + (S.perfil === 'GERENCIA' ? '<div style="margin-top:8px"><button class="btn sec chico" onclick="bloquear(false)">Desbloquear</button></div>' : ' Gerencia puede desbloquearla.') + '</div>' : '';
+function bloquear(v) { if (!confirm(v ? '¿Bloquear la app? Nadie podrá crear certificados ni enlaces, y los enlaces enviados dejarán de abrir.' : '¿Desbloquear? Revisa antes los certificados y enlaces de hoy. El conteo del día vuelve a cero.')) return; esperar(async () => { S.bloqueo = (await api('bloqueo', { activar: v })).bloqueo; pintar(); }); }
 function vObras() {
   const q = sinT(fObra.q), l = OBRAS.filter((o) => (fObra.cual === 'todas' || (fObra.cual === 'terminadas') === o.terminada) && (!q || sinT(o.codigo + ' ' + o.obra + ' ' + o.mandante).includes(q))).sort((a, b) => Math.max(...b.netos) - Math.max(...a.netos)), ver = l.slice(0, 40);
   return (S.avisoFlujo ? '<div class="aviso err">No se pudo leer el flujo: ' + esc(S.avisoFlujo) + '</div>' : '') + '<div class="card"><h3>Obras adjudicadas desde 2024</h3><div class="grid2"><div><label class="f" for="o-q">Buscar por código, obra o cliente</label><input id="o-q" value="' + esc(fObra.q) + '" onchange="fObra.q=this.value;pintar()"></div><div><label class="f" for="o-c">Mostrar</label><select id="o-c" onchange="fObra.cual=this.value;pintar()">' + [['terminadas', 'Terminadas'], ['curso', 'En curso'], ['todas', 'Todas']].map(([v, t]) => '<option value="' + v + '"' + (v === fObra.cual ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div></div><p class="nota">' + l.length + ' obras, de mayor a menor monto.' + (l.length > 40 ? ' Se ven las primeras 40: usa el buscador.' : '') + ' Vienen del flujo, que solo se lee.</p></div>' +
@@ -236,7 +244,7 @@ function nuevo(codigo) {
 }
 function vCerts() {
   if (!S.certs.length) return '<div class="card">No hay certificados.</div>';
-  return '<div class="card"><h3>Certificados</h3><div class="scroll"><table><tr><th>Folio u origen</th><th>Obra</th><th>Especialidad</th><th>Estado</th><th></th></tr>' + S.certs.map((c) => '<tr><td class="mono">' + esc(c.folio || (c.antiguo ? c.codigo : 'Sin folio')) + '</td><td>' + esc(c.obra) + '</td><td>' + espTxt(c) + '</td><td>' + chip(c) + (c.noUsar ? '<div class="origen">' + esc(c.noUsar) + '</div>' : '') + '</td><td class="der">' + '<button class="btn sec chico" onclick="abrir(\'' + c.id + '\')">Abrir</button>' + '</td></tr>').join('') + '</table></div></div>';
+  return '<div class="card"><h3>Certificados</h3><div class="scroll"><table><tr><th>Folio u origen</th><th>Obra</th><th>Especialidad</th><th>Estado</th><th></th></tr>' + S.certs.map((c) => '<tr><td class="mono">' + esc(c.folio || (c.antiguo ? c.codigo : 'Sin folio')) + '</td><td>' + esc(c.obra) + '</td><td>' + espTxt(c) + '</td><td>' + chip(c) + (c.noUsar ? '<div class="origen">' + esc(c.noUsar) + '</div>' : '') + '</td><td class="der">' + '<button class="btn sec chico" onclick="abrir(\'' + c.id + '\')">Abrir</button>' + '</td></tr>').join('') + '</table></div>' + (S.perfil === 'GERENCIA' && !S.bloqueo ? '<p class="nota" style="margin-top:14px">¿Algo raro con los certificados o los enlaces? <button class="btn sec chico" onclick="bloquear(true)">Bloquear la app</button></p>' : '') + '</div>';
 }
 function campo(c, k, n, t, f, extra) {
   const deDatos = !(k in c), v = deDatos ? (c.datos || {})[k] : c[k], mal = f.some((x) => x[0] === k);
@@ -256,12 +264,15 @@ function vCert(c) {
   if (ed && f.length) h += '<div class="aviso amb"><b>Faltan ' + f.length + ' datos</b> (en amarillo). No se inventan: se llenan o el certificado no avanza.</div>';
   if (k.err.length && c.estado !== 'ANULADO') h += '<div class="aviso err"><ul>' + k.err.map((x) => '<li>' + x + '</li>').join('') + '</ul></div>';
   if (k.av.length && (ed || c.estado === 'REVISION')) h += '<div class="aviso amb"><ul>' + k.av.map((x) => '<li>' + x + '</li>').join('') + '</ul></div>';
+  if (c.estado === 'RECIBIDO') h += '<div class="aviso amb"><b>Llegó la firma por enlace.</b> ' + esc(c.firmante) + ', ' + esc(c.cargo) + ', el ' + esc((c.enLinea || {}).cuando) + ', con código enviado a ' + esc((c.enLinea || {}).correo) + '. Todavía no es un certificado válido: revisa que la persona y la firma correspondan, y archívalo.</div>';
   h += '<div class="fila" style="margin-top:10px">';
+  if (c.estado === 'RECIBIDO') h += B('archivar', 'Archivar certificado', !ger) + B('rechazar', 'Rechazar firma', !ger, 1) + (ger ? '' : '<span class="nota">Lo archiva Gerencia.</span>');
   if (ed) h += B('guardar', 'Guardar', false, 1) + B('enviar', 'Enviar a revisión', f.length || k.err.length);
   if (c.estado === 'REVISION') h += B('aprobar', 'Aprobar y dar folio', !ger || k.err.length) + B('devolver', 'Devolver', !ger, 1) + (ger ? '' : '<span class="nota">Lo aprueba Gerencia.</span>');
   h += '<button class="btn sec" onclick="verPdf()">Ver PDF</button><button class="btn sec" onclick="verPdf(1)">Descargar PDF</button>';
   if (c.estado !== 'ANULADO' && ger) h += B('anular', 'Anular', false, 1);
   h += '</div></div>';
+  if (c.estado === 'EMITIDO') h += vEnlace(c);
   if (c.estado === 'EMITIDO') { const lienzo = (k, t) => '<div class="firma"><label class="f">' + t + '</label><canvas data-f="' + k + '"></canvas><button class="btn sec chico" onclick="document.querySelector(\'canvas[data-f=' + k + ']\').borrar()">Borrar firma</button></div>';
     h += '<div class="card noimp"><h3>Firma del mandante</h3><p class="nota">El mandante lee el certificado de abajo, marca el cumplimiento y firma aquí mismo. Nadie firma por otra persona.</p><div class="grid2"><div><label class="f" for="f-n">Nombre de quien firma</label><input id="f-n"></div><div><label class="f" for="f-r">RUT</label><input id="f-r"></div><div><label class="f" for="f-c">Cargo</label><input id="f-c"></div><div><label class="f" for="f-f">Fecha de firma</label><input id="f-f" type="date" value="' + hoy() + '"></div><div><label class="f" for="f-k">Cumplimiento técnico (lo marca el mandante)</label><select id="f-k"><option value="">Elegir</option>' + CUMPLIMIENTO.map((t) => '<option>' + t + '</option>').join('') + '</select></div></div>' + lienzo('M', 'Firma del mandante') + '<div class="fila" style="margin-top:12px">' + B('firmar', 'Firmar y generar PDF') + '</div></div><div class="card noimp"><h3>O firma en papel</h3><p class="nota">Descarga el PDF, lo firman y timbran, y subes el escaneado. Llena también los datos de arriba. Máximo 10 MB.</p><input id="f-a" type="file" accept="application/pdf" aria-label="PDF firmado"><div class="fila" style="margin-top:10px"><button class="btn sec" onclick="accion(\'firmar\',1)">Archivar el escaneado</button></div></div>'; }
   if (ed) {
@@ -271,13 +282,35 @@ function vCert(c) {
   }
   return h + '<div class="card">' + hoja(c, E) + '</div>';
 }
+const EST_ENL = { ACTIVO: 'Vigente', VENCIDO: 'Vencido', USADO: 'Firmado', ANULADO: 'Anulado', REEMPLAZADO: 'Reemplazado', BLOQUEADO: 'Bloqueado', OBSERVADO: 'Pidió corrección' };
+let ENL = null; // el enlace recién creado: se ve una sola vez
+function vEnlace(c) {
+  if (S.perfil === 'INGENIERO') return '';
+  const l = S.enlaces.filter((e) => e.cert === c.id).sort((a, b) => b.creado - a.creado), a = l[0] || {}, obs = a.estado === 'OBSERVADO' ? a.obs : '', nuevo = ENL && ENL.cert === c.id;
+  return '<div class="card noimp"><h3>Firma en línea, por enlace</h3>' + (obs ? '<div class="aviso err"><b>El mandante pidió corregir:</b> ' + esc(obs) + '<br>Para corregirlo, anula este certificado y prepara otro.</div>' : '') +
+    (nuevo ? '<div class="aviso ok"><b>Enlace creado para ' + esc(ENL.correo) + '.</b> Vence el ' + dma(ENL.vence) + '. Cópialo ahora: por seguridad no se vuelve a mostrar.</div><label class="f" for="n-u">Enlace</label><input id="n-u" readonly value="' + esc(ENL.url) + '" onclick="this.select()"><div class="fila" style="margin-top:10px"><button class="btn" onclick="copiarEnlace()">Copiar enlace</button><a class="btn sec" style="text-decoration:none" href="' + esc(ENL.mail) + '">Escribir el correo</a></div>' :
+    '<p class="nota">El mandante abre el enlace, escribe un código que le llega a su correo, revisa el certificado y firma. No puede cambiar los datos ni subir archivos. En pruebas, solo correos @senercom.cl.</p><div class="grid2"><div><label class="f" for="n-c">Correo de quien firma</label><input id="n-c" type="email" autocomplete="off"></div><div><label class="f" for="n-d">El enlace dura</label><select id="n-d"><option value="2">2 días</option><option value="7" selected>7 días</option><option value="15">15 días</option></select></div></div><div class="fila" style="margin-top:12px"><button class="btn" ' + (S.bloqueo ? 'disabled' : '') + ' onclick="crearEnlace()">Crear enlace</button></div>') +
+    (l.length ? '<table style="margin-top:12px"><tr><th>Correo</th><th>Vence</th><th>Estado</th><th></th></tr>' + l.map((e) => '<tr><td>' + esc(e.correo) + '</td><td>' + dma(e.vence) + '</td><td>' + EST_ENL[e.estado] + (e.estado === 'ACTIVO' && e.abierto ? ', ya lo abrió' : '') + '</td><td class="der">' + (e.estado === 'ACTIVO' ? '<button class="btn sec chico" onclick="quitarEnlace(\'' + e.id + '\')">Anular</button>' : '') + '</td></tr>').join('') + '</table>' : '') + '</div>';
+}
+function crearEnlace() {
+  const c = cert(abierto), correo = $('n-c').value.trim().toLowerCase(), dias = $('n-d').value; if (!correo) return alert('Escribe el correo de quien firma.');
+  if (S.enlaces.some((e) => e.cert === c.id && e.estado === 'ACTIVO') && !confirm('Ya hay un enlace vigente. Al crear otro, el anterior deja de servir. ¿Seguir?')) return;
+  esperar(async () => {
+    const d = await api('enlace', { id: c.id, version: c.version, correo, dias }); S.enlaces = d.enlaces; const e = d.enlaces.find((x) => x.cert === c.id && x.estado === 'ACTIVO'), url = location.origin + location.pathname + '#f=' + d.token;
+    ENL = { cert: c.id, correo, vence: e.vence, url, mail: 'mailto:' + correo + '?subject=' + encodeURIComponent('Certificado de experiencia para su firma: ' + c.obra) + '&body=' + encodeURIComponent('Estimado(a):\n\nLe pedimos revisar y firmar el certificado de experiencia de la obra ' + c.obra + ' (' + c.folio + ').\n\nÁbralo aquí, hasta el ' + dma(e.vence) + ':\n' + url + '\n\nLe llegará un código a este mismo correo para poder abrirlo. Es de uso personal: no lo reenvíe.\n\nSENERCOM') }; pintar();
+  }, 'Creando el enlace…');
+}
+function copiarEnlace() { navigator.clipboard.writeText(ENL.url).then(() => alert('Enlace copiado.'), () => { $('n-u').select(); alert('Cópialo a mano: está seleccionado.'); }); }
+function quitarEnlace(id) { if (confirm('¿Anular este enlace? Dejará de abrir.')) esperar(async () => { S.enlaces = (await api('anularEnlace', { id })).enlaces; ENL = null; pintar(); }); }
 function hoja(c, E) {
-  const y = (v) => v === null ? '<span class="y">[falta]</span>' : esc(v), k = contenido(c), firm = c.estado === 'FIRMADO', lista = firm || c.estado === 'EMITIDO', F = (a, b, n) => '<div class="r"><b>' + esc(a) + '</b><b>:</b><span>' + (n ? '<b>' + b + '</b>' : b) + '</span></div>';
-  return '<div class="hoja"><img src="' + LOGO + '" alt="SENERCOM" style="height:64px">' + (c.estado === 'ANULADO' ? '<div class="marca">ANULADO</div>' : lista ? '' : '<div class="marca">BORRADOR: NO VÁLIDO, NO FIRMAR</div>') + '<h2>CERTIFICADO</h2><p class="s">El Gerente o Representante de la Empresa <b>' + y(c.mandante || null) + '</b>, RUT ' + y(c.rut || null) + ', que suscribe certifica que la CONSTRUCTORA E INGENIERÍA SENERCOM LTDA., RUT 76.109.787-3, ha ejecutado para nuestra empresa las obras de ' + E.obras + ' del Contrato que se indica a continuación:</p>' +
+  const y = (v) => v === null ? '<span class="y">[falta]</span>' : esc(v), k = contenido(c), firm = c.estado === 'FIRMADO' || c.estado === 'RECIBIDO', lista = firm || c.estado === 'EMITIDO', F = (a, b, n) => '<div class="r"><b>' + esc(a) + '</b><b>:</b><span>' + (n ? '<b>' + b + '</b>' : b) + '</span></div>';
+  return '<div class="hoja"><img src="' + LOGO + '" alt="SENERCOM" style="height:64px">' + (c.estado === 'ANULADO' ? '<div class="marca">ANULADO</div>' : c.estado === 'RECIBIDO' ? '<div class="marca">FIRMA POR REVISAR: AÚN NO VÁLIDO</div>' : lista ? '' : '<div class="marca">BORRADOR: NO VÁLIDO, NO FIRMAR</div>') + '<h2>CERTIFICADO</h2><p class="s">El Gerente o Representante de la Empresa <b>' + y(c.mandante || null) + '</b>, RUT ' + y(c.rut || null) + ', que suscribe certifica que la CONSTRUCTORA E INGENIERÍA SENERCOM LTDA., RUT 76.109.787-3, ha ejecutado para nuestra empresa las obras de ' + E.obras + ' del Contrato que se indica a continuación:</p>' +
     k.filas.map((f) => F(f[0], y(f[1]), f[2])).join('') + '<div style="margin:12px 0">' + k.sistemas.map((l) => '<div class="r t"><span>' + l[0] + '</span><span></span><span>' + l[1].map((x) => x[0] + ' ' + y(x[1])).join(' &nbsp; &nbsp; ') + '</span></div>').join('') + '</div><b>CONTRATO Y VALORES:</b>' + k.valores.map((l) => '<div>' + l[0] + ' <b>' + y(l[1]) + '</b></div>').join('') + '<div style="font-size:11px;margin-bottom:10px">' + NOTA_VALOR + '</div>' +
     F('CUMPLIMIENTO TÉCNICO', firm ? esc(c.cumplimiento) : '<i>lo marca el mandante al firmar</i>') + F('Ingeniero a Cargo', y(c.ingeniero || null) + ', ' + y(c.funcion || null)) + F('Supervisor a Cargo', y(c.supervisor || null)) + k.parrafos.map((t) => '<p class="s">' + t + '</p>').join('') +
-    '<div class="fir"><div>' + (firm ? svgFirma((c.firmas || {}).M) + '<b>' + esc(c.firmante) + '</b><br>RUT: ' + esc(c.rutFirmante) + '<br>' + esc(c.cargo) + '<br><b>' + esc(c.mandante) + '</b><br>' + fechaLarga(c.fechaFirma) : lista ? '<br><br><br>______________________________<br>Firma y timbre' : '<br><br>Espacio bloqueado hasta aprobar') + '</div>' + '</div><div style="text-align:right;font-size:10.5px">Folio: ' + esc(c.folio || 'se asigna al aprobar') + '<br>FOR-COM-006 REV 2 (PRUEBA)</div></div>';
+    '<div class="fir"><div>' + (firm ? svgFirma((c.firmas || {}).M) + '<b>' + esc(c.firmante) + '</b><br>RUT: ' + esc(c.rutFirmante) + '<br>' + esc(c.cargo) + '<br><b>' + esc(c.mandante) + '</b><br>' + fechaLarga(c.fechaFirma) : lista ? '<br><br><br>______________________________<br>Firma y timbre' : '<br><br>Espacio bloqueado hasta aprobar') + '</div>' + '</div><div style="font-size:10px;color:#444;margin-bottom:6px">' + (firm ? lineaFirma(c).map(esc).join('<br>') + '<br>' : '') + NOTA_DATOS + '</div><div style="text-align:right;font-size:10.5px">Folio: ' + esc(c.folio || 'se asigna al aprobar') + '<br>FOR-COM-006 (PRUEBA, con cambios sobre la REV 2)</div></div>';
 }
+const SITIO = 'cbraun-collab.github.io/certificados-experiencia/#v';
+const lineaFirma = (c) => [c.enLinea ? 'Firmado en línea el ' + c.enLinea.cuando + ', con código enviado a ' + c.enLinea.correo + '.' : '', c.verif ? 'Para comprobar que es auténtico: ' + SITIO + ' · código ' + c.verif : ''].filter(Boolean);
 function caja(t) { const p = t.flat(), X = p.map((q) => q[0]), Y = p.map((q) => q[1]), x = Math.min(...X), y = Math.min(...Y); return { x, y, w: Math.max(...X) - x || 0.01, h: Math.max(...Y) - y || 0.01 }; }
 function svgFirma(t) { if (!firmaValida(t)) return '<br><i>Firma en el PDF archivado</i><br>'; const b = caja(t); return '<svg viewBox="' + [b.x - 0.01, b.y - 0.01, b.w + 0.02, b.h + 0.02].join(' ') + '" style="height:70px;max-width:220px;display:block;margin:0 auto">' + t.map((l) => '<polyline fill="none" stroke="#1f3a93" stroke-width="' + b.h / 45 + '" points="' + l.map((q) => q.map((n) => n.toFixed(4)).join(',')).join(' ') + '"/>').join('') + '</svg>'; }
 
@@ -287,7 +320,7 @@ function pdfCert(c) {
   const D = new window.jspdf.jsPDF({ unit: 'mm', format: 'letter', compress: true }), E = ESPECIALIDADES[c.esp], k = contenido(c), M = 25, R = 191, A = R - M, firm = c.estado === 'FIRMADO', lista = firm || c.estado === 'EMITIDO', F = '[falta]';
   D.setProperties({ title: nombreArchivo(c).replace('.pdf', '') });
   const f = (b, n) => { D.setFont('helvetica', b ? 'bold' : 'normal'); D.setFontSize(n || 10); };
-  const marca = !lista ? (c.estado === 'ANULADO' ? 'ANULADO' : 'BORRADOR') : 'PRUEBA'; // hasta el paso a real, todo PDF lleva marca
+  const marca = !lista ? (c.estado === 'ANULADO' ? 'ANULADO' : 'BORRADOR') : c.estado === 'RECIBIDO' ? 'POR REVISAR' : 'PRUEBA'; // hasta el paso a real, todo PDF lleva marca
   D.setTextColor(238); f(1, 80); D.text(marca, 108, 170, { align: 'center', angle: 45 }); D.setTextColor(0);
   D.addImage(LOGO, 'JPEG', M, 12, 26 * PROP, 26);
   f(1, 17); const T = 'CERTIFICADO', cs = 2.2, w = D.getTextWidth(T) + cs * (T.length - 1), x0 = 108 - w / 2; D.text(T, x0, 46, { charSpace: cs }); D.setLineWidth(0.5); D.line(x0, 47.3, x0 + w, 47.3);
@@ -309,15 +342,16 @@ function pdfCert(c) {
   else { f(1); D.text('CUMPLIMIENTO TÉCNICO', M, y); D.text(':', M + 50, y); f(0); CUMPLIMIENTO.forEach((t, i) => { const x = M + 58 + i * 26; D.setLineWidth(0.25); D.rect(x, y - 2.8, 3, 3); D.text(t, x + 4.5, y); }); y += 7.6; }
   fila('Ingeniero a Cargo', (c.ingeniero || F) + ', ' + (c.funcion || F), 0, 0.4); fila('Supervisor a Cargo', c.supervisor || F, 0, 3.5);
   k.parrafos.forEach((t) => { y = parrafo([[t, 0]], y, 12) + 2; });
-  const base = Math.max(y + 23, 236);
-  if (base > 246) throw new Error('El texto no cabe en una hoja: acorta el alcance o la ubicación.');
+  const base = Math.max(y + 23, 234);
+  if (base > 241) throw new Error('El texto no cabe en una hoja: acorta el alcance o la ubicación.');
   const bloque = (cx, t, lineas) => {
     if (firmaValida(t)) { const b = caja(t), q = Math.min(52 / b.w, 20 / b.h), ox = cx - b.w * q / 2, oy = base - 1 - b.h * q; D.setDrawColor(31, 58, 147); D.setLineWidth(0.45); D.setLineCap('round'); D.setLineJoin('round'); t.forEach((l) => { for (let i = 1; i < l.length; i++) D.line(ox + (l[i - 1][0] - b.x) * q, oy + (l[i - 1][1] - b.y) * q, ox + (l[i][0] - b.x) * q, oy + (l[i][1] - b.y) * q); }); D.setDrawColor(0); }
     D.setLineWidth(0.25); D.line(cx - 32, base, cx + 32, base); lineas.forEach(([x, n], i) => { f(n, 9); D.text(x, cx, base + 4 + i * 4, { align: 'center', maxWidth: 80 }); });
   };
   if (c.estado !== 'BORRADOR' && c.estado !== 'REVISION') bloque(108, (c.firmas || {}).M, firm ? [[c.firmante, 1], ['RUT: ' + c.rutFirmante, 0], [c.cargo, 0], [c.mandante, 1], [fechaLarga(c.fechaFirma), 0]] : [['Firma y timbre', 0], [c.mandante, 1]]);
   if (c.estado === 'EMITIDO') { f(0, 9); ['Nombre:', 'RUT:', 'Cargo:', 'Fecha:'].forEach((t, i) => { const x = i % 2 ? 112 : M, yy = base + 14 + Math.floor(i / 2) * 7; D.text(t, x, yy); D.line(x + 14, yy + 0.5, x + 76, yy + 0.5); }); }
-  f(0, 8); D.text('Folio: ' + (c.folio || 'se asigna al aprobar'), M, 268); D.text('FOR-COM-006 REV 2 (PRUEBA)', R, 268, { align: 'right' });
+  D.setTextColor(70); f(0, 7); if (firm) lineaFirma(c).forEach((t, i) => D.text(t.replace('•••', '***'), M, 262 + i * 2.9)); D.text(D.splitTextToSize(NOTA_DATOS, A), M, 268); D.setTextColor(0);
+  f(0, 8); D.text('Folio: ' + (c.folio || 'se asigna al aprobar'), M, 275); D.text('FOR-COM-006 (PRUEBA)', R, 275, { align: 'right' });
   return D;
 }
 function mostrarPdf(blob, nombre, bajar) { const u = URL.createObjectURL(blob); if (!bajar && window.open(u, '_blank')) return; const a = document.createElement('a'); a.href = u; a.download = nombre; a.click(); }
@@ -332,7 +366,7 @@ let TRAZOS = { M: [] };
 function prepararFirmas() {
   document.querySelectorAll('canvas[data-f]').forEach((cv) => {
     const k = cv.dataset.f, g = cv.getContext('2d'), an = cv.clientWidth, dibujar = () => { const z = devicePixelRatio || 1; cv.width = an * z; cv.height = cv.clientHeight * z; g.scale(z, z); g.strokeStyle = '#1f3a93'; g.lineWidth = 2.2; g.lineCap = g.lineJoin = 'round'; TRAZOS[k].forEach((l) => { g.beginPath(); l.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0] * an, q[1] * an)); g.stroke(); }); };
-    const pt = (e) => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / an, (e.clientY - b.top) / an]; };
+    const pt = (e) => { const b = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - b.left) / an)), Math.min(1, Math.max(0, (e.clientY - b.top) / an))]; };
     cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); TRAZOS[k].push([pt(e)]); }; cv.onpointermove = (e) => { if (e.buttons && TRAZOS[k].length) { TRAZOS[k][TRAZOS[k].length - 1].push(pt(e)); dibujar(); } };
     cv.borrar = () => { TRAZOS[k] = []; dibujar(); }; dibujar();
   });
@@ -341,26 +375,58 @@ const leerArchivo = (f) => new Promise((ok, mal) => { const l = new FileReader()
 function accion(a, papel) {
   const c = cert(abierto), x = { perfil: S.perfil, hoy: S.hoy }, base = { id: c.id, version: c.version, codigo: c.codigo };
   if (a === 'guardar') return esperar(async () => { poner((await api('guardar', Object.assign(base, { datos: c }))).cert); pintar(); }, 'Guardando…');
-  if (a === 'anular') { x.motivo = prompt('Motivo de la anulación:'); if (x.motivo === null) return; }
+  if (a === 'anular' || a === 'rechazar') { x.motivo = prompt(a === 'anular' ? 'Motivo de la anulación:' : 'Motivo del rechazo. La firma se borra y se puede mandar otro enlace:'); if (x.motivo === null) return; }
   const arch = papel ? $('f-a').files[0] : null;
   if (a === 'firmar') Object.assign(x, { modo: papel ? 'PAPEL' : 'PANTALLA', firmas: papel ? null : { M: TRAZOS.M.map((l) => l.map((q) => q.map((n) => Math.round(n * 1e4) / 1e4))) }, firmante: $('f-n').value.trim(), rutFirmante: $('f-r').value.trim(), cargo: $('f-c').value.trim(), cumplimiento: $('f-k').value, fecha: $('f-f').value, archivo: (arch || {}).name });
   let n; try { n = avanzar(c, a, x, S.certs.filter((z) => !z.antiguo), obraDe(c)); if (arch && arch.size > 1e7) throw new Error('El archivo pesa más de 10 MB. Escanéalo con menor calidad.'); } catch (e) { return alert(e.message); }
   // El servidor vuelve a revisar todo. No se repinta si falla: lo escrito y la firma siguen en pantalla.
   esperar(async () => {
-    const pdf = a !== 'firmar' ? undefined : papel ? await leerArchivo(arch) : pdfCert(n).output('datauristring').split('base64,')[1];
+    const pdf = a !== 'firmar' && a !== 'archivar' ? undefined : papel ? await leerArchivo(arch) : pdfCert(n).output('datauristring').split('base64,')[1];
     poner((await api('paso', Object.assign(base, { paso: a, x, datos: a === 'enviar' ? c : undefined, pdf }))).cert); TRAZOS = { M: [] }; pintar(); scrollTo(0, 0);
-  }, a === 'firmar' ? 'Guardando el PDF firmado…' : 'Guardando…');
+  }, a === 'firmar' || a === 'archivar' ? 'Guardando el PDF firmado…' : 'Guardando…');
 }
 function vBuscar() {
   const q = { esps: [filtro.esp], min: numero(filtro.min) || 0, desde: filtro.anios ? (+hoy().slice(0, 4) - +filtro.anios) + hoy().slice(4) : '' }, r = buscarExperiencia(S.certs, q), E = ESPECIALIDADES[filtro.esp], u = E.campos.find((x) => x[0] === E.clave)[1];
   const fuera = S.certs.filter((c) => c.noUsar && c.esps.includes(filtro.esp)).length;
   return '<div class="card"><h3>Buscar experiencia</h3><div class="grid2"><div><label class="f" for="b-e">Especialidad</label><select id="b-e" onchange="filtro.esp=this.value;pintar()">' + Object.keys(ESPECIALIDADES).map((e) => '<option value="' + e + '"' + (e === filtro.esp ? ' selected' : '') + '>' + ESPECIALIDADES[e].nombre + '</option>').join('') + '</select></div><div><label class="f" for="b-a">Terminadas en los últimos</label><select id="b-a" onchange="filtro.anios=this.value;pintar()">' + [['5', '5 años'], ['7', '7 años'], ['8', '8 años'], ['', 'Todos los años']].map(([v, t]) => '<option value="' + v + '"' + (v === filtro.anios ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div><div><label class="f" for="b-m">Mínimo: ' + u.toLowerCase() + '</label><input id="b-m" inputmode="numeric" value="' + esc(filtro.min) + '" onchange="filtro.min=this.value;pintar()"></div></div></div><div class="card"><h3>' + r.lista.length + ' certificados utilizables</h3>' +
-    (r.lista.length ? '<div class="scroll"><table><tr><th>Obra</th><th>Mandante</th><th>Término</th><th class="der">' + u + '</th><th class="der">Monto</th></tr>' + r.lista.map((c) => '<tr><td>' + esc(c.obra) + '<div class="origen">' + espTxt(c) + '</div></td><td>' + esc(c.mandante) + '</td><td>' + dma(c.termino) + '</td><td class="der">' + (esc(c.datos[E.clave]) || '<span class="chip">no lo dice</span>') + '</td><td class="der">' + (c.soloAdicional ? 'Sin valor' : pesos(c.esps ? c.total : c.valor)) + (c.esps ? '<div class="origen">contrato completo</div>' : '') + '</td></tr>').join('') + '<tr><th colspan="3">Total</th><th class="der">' + r.cantidad.toLocaleString('es-CL') + '</th><th class="der">' + pesos(r.monto) + '</th></tr></table></div>' : '<p>Ninguno cumple. Prueba con más años o un mínimo menor.</p>') +
+    (r.lista.length ? '<div class="scroll"><table><tr><th>Obra</th><th>Mandante</th><th>Término</th><th class="der">' + u + '</th><th class="der">Monto</th></tr>' + r.lista.map((c) => '<tr><td>' + esc(c.obra) + '<div class="origen">' + espTxt(c) + '</div><button class="btn sec chico" style="margin-top:5px" onclick="abrir(\'' + c.id + '\')">Abrir</button></td><td>' + esc(c.mandante) + '</td><td>' + dma(c.termino) + '</td><td class="der">' + (esc(c.datos[E.clave]) || '<span class="chip">no lo dice</span>') + '</td><td class="der">' + (c.soloAdicional ? 'Sin valor' : pesos(c.esps ? c.total : c.valor)) + (c.esps ? '<div class="origen">contrato completo</div>' : '') + '</td></tr>').join('') + '<tr><th colspan="3">Total</th><th class="der">' + r.cantidad.toLocaleString('es-CL') + '</th><th class="der">' + pesos(r.monto) + '</th></tr></table></div>' : '<p>Ninguno cumple. Prueba con más años o un mínimo menor.</p>') +
     (r.sinCantidad ? '<div class="aviso amb">' + r.sinCantidad + ' no dice la cantidad: el total solo suma los que la dicen.</div>' : '') + (fuera ? '<div class="nota" style="margin-top:8px">' + fuera + ' marcado «No usar» queda fuera.</div>' : '') + '</div>';
 }
+// ─── PÁGINA DEL MANDANTE (sin cuenta) ───
+// El enlace va después de #, que el navegador no manda a ningún servidor.
+function pubFin(tipo, t) { PUB.fin = 1; $('main').innerHTML = '<div class="card gate"><img src="logo-senercom.png" alt=""><div class="aviso ' + tipo + '">' + esc(t) + '</div></div>'; }
+const AVISO_DATOS = '<div class="aviso amb" style="background:var(--gf);color:var(--txt)"><b>Protección de datos personales.</b> SENERCOM LTDA. guarda su nombre, RUT, cargo, correo y firma solo para este certificado, que acredita la experiencia de la empresa ante mandantes y licitaciones. Quedan en una carpeta de acceso restringido. Puede pedir verlos, corregirlos o que se eliminen cuando corresponda, en contacto@senercom.cl. Leyes N° 19.628 y N° 21.719, DOC-SGC-016.</div>';
+function pubPintar() {
+  const c = PUB.c;
+  if (!c) { $('main').innerHTML = '<div class="card gate"><img src="logo-senercom.png" alt=""><h3 style="border:0">Certificado de experiencia para su firma</h3>' + (PUB.correo ? '<p>Enviamos un código a <b>' + esc(PUB.correo) + '</b>. Dura ' + PUB.min + ' minutos. Si no llega, revise el correo no deseado.</p><label class="f" for="p-c">Código de 6 dígitos</label><input id="p-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="text-align:center;font-size:22px;letter-spacing:6px"><div class="fila" style="justify-content:center;margin-top:12px"><button class="btn" onclick="pubAbrir()">Ver el certificado</button><button class="btn sec" onclick="pubCodigo()">Pedir otro código</button></div>' : '<p class="nota">Para confirmar que es usted, enviaremos un código al correo donde recibió este enlace.</p><button class="btn" onclick="pubCodigo()">Enviarme el código</button>') + '</div>'; return; }
+  $('main').innerHTML = '<div class="card"><h3>1. Revise el certificado</h3>' + hoja(c, ESPECIALIDADES[c.esp]) + '</div><div class="card"><h3>2. Complete y firme</h3><p class="nota">Tiene ' + PUB.ses + ' minutos. Si se acaban, pida otro código y siga.</p><div class="grid2"><div><label class="f" for="p-n">Su nombre completo</label><input id="p-n" maxlength="80" autocomplete="name"></div><div><label class="f" for="p-r">Su RUT</label><input id="p-r" maxlength="15" placeholder="12345678-9"></div><div><label class="f" for="p-g">Su cargo en ' + esc(c.mandante) + '</label><input id="p-g" maxlength="60"></div><div><label class="f" for="p-k">Cumplimiento técnico de SENERCOM</label><select id="p-k"><option value="">Elegir</option>' + CUMPLIMIENTO.map((t) => '<option>' + t + '</option>').join('') + '</select></div></div><div class="firma"><label class="f">Su firma, con el dedo o el mouse</label><canvas data-f="M"></canvas><button class="btn sec chico" onclick="document.querySelector(\'canvas[data-f=M]\').borrar()">Borrar firma</button></div>' + AVISO_DATOS + '<label class="fila" style="margin:10px 0;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="p-a" style="width:22px;height:22px;flex-shrink:0"> <span>Leí el aviso y firmo en representación de ' + esc(c.mandante.replace(/\.$/, '')) + '.</span></label><button class="btn" onclick="pubFirmar()">Firmar y enviar</button></div><div class="card"><h3>¿Hay algo que corregir?</h3><p class="nota">No firme. Cuéntenos qué está mal y le enviaremos otro enlace.</p><label class="f" for="p-o">Qué hay que corregir</label><textarea id="p-o" rows="3" maxlength="500"></textarea><div style="margin-top:10px"><button class="btn sec" onclick="pubObservar()">Pedir corrección</button></div></div>';
+  TRAZOS = { M: [] }; prepararFirmas();
+}
+function pubCodigo() { esperar(async () => { const d = await api('pub_codigo', { t: PUB.t }); PUB.correo = d.correo; PUB.min = d.minutos; pubPintar(); $('p-c').focus(); }, 'Enviando el código…'); }
+function pubAbrir() { const codigo = $('p-c').value.trim(); if (!/^\d{6}$/.test(codigo)) return alert('El código tiene 6 números.'); esperar(async () => { const d = await api('pub_abrir', { t: PUB.t, codigo }); Object.assign(PUB, { c: d.cert, s: d.sesion, ses: d.minutos }); pubPintar(); scrollTo(0, 0); }, 'Abriendo…'); }
+// Achica la firma a 1.200 puntos como máximo: el servidor no acepta más de 1.500.
+function firmaChica() { const n = TRAZOS.M.flat().length, k = Math.ceil(n / 1200); return TRAZOS.M.map((l) => l.filter((q, i) => i % k === 0 || i === l.length - 1).map((q) => q.map((v) => Math.round(v * 1e4) / 1e4))).slice(0, 200); }
+function pubFirmar() {
+  const x = { firmante: $('p-n').value.trim(), rutFirmante: $('p-r').value.trim(), cargo: $('p-g').value.trim(), cumplimiento: $('p-k').value, acepto: $('p-a').checked, firma: firmaChica() };
+  const mal = !x.firmante ? 'Escriba su nombre.' : !rutValido(x.rutFirmante) ? 'Revise su RUT.' : !x.cargo ? 'Escriba su cargo.' : !x.cumplimiento ? 'Elija el cumplimiento técnico.' : !firmaValida(x.firma) ? 'Falta su firma en el recuadro.' : !x.acepto ? 'Marque que leyó el aviso y que firma en representación de la empresa.' : '';
+  if (mal) return alert(mal);
+  esperar(async () => { await api('pub_firmar', { t: PUB.t, sesion: PUB.s, x }); pubFin('ok', 'Listo, muchas gracias. SENERCOM revisará la firma y le enviará una copia del certificado. Este enlace ya no se puede usar.'); }, 'Enviando su firma…');
+}
+function pubObservar() { const texto = $('p-o').value.trim(); if (texto.length < 5) return alert('Escriba qué hay que corregir.'); esperar(async () => { await api('pub_observar', { t: PUB.t, sesion: PUB.s, texto }); pubFin('ok', 'Recibimos su observación. SENERCOM lo corregirá y le enviará otro enlace.'); }, 'Enviando…'); }
+function verificarPintar(r, err) {
+  $('main').innerHTML = '<div class="card gate"><img src="logo-senercom.png" alt=""><h3 style="border:0">Comprobar un certificado</h3><p class="nota">Escriba el folio y el código que aparecen al pie del certificado.</p><label class="f" for="v-f">Folio</label><input id="v-f"><label class="f" for="v-c">Código</label><input id="v-c" maxlength="10"><button class="btn" style="margin-top:12px" onclick="verificar()">Comprobar</button>' + (err ? '<div class="aviso err">' + esc(err) + '</div>' : '') +
+    (r ? '<div class="aviso ' + (r.estado === 'FIRMADO' ? 'ok' : 'err') + '"><b>' + (r.estado === 'FIRMADO' ? 'Es auténtico y está vigente' : 'Fue emitido por SENERCOM, pero está ANULADO') + (r.prueba ? ' (documento de PRUEBA, no válido)' : '') + '</b></div><table style="text-align:left"><tr><td>Folio</td><td>' + esc(r.folio) + '</td></tr><tr><td>Obra</td><td>' + esc(r.obra) + '</td></tr><tr><td>Mandante</td><td>' + esc(r.mandante) + '</td></tr><tr><td>Especialidad</td><td>' + esc(r.esp) + '</td></tr><tr><td>Término</td><td>' + dma(r.termino) + '</td></tr><tr><td>Firmado</td><td>' + dma(r.fechaFirma) + '</td></tr></table><p class="nota">Compare estos datos con los del documento.</p>' : '') + '</div>';
+}
+function verificar() { const folio = $('v-f').value.trim(), verif = $('v-c').value.trim(); esperar(async () => { let r, m; try { r = await api('pub_verificar', { folio, verif }, true); } catch (e) { m = e.message; } verificarPintar(r, m); $('v-f').value = folio; $('v-c').value = verif; }, 'Comprobando…'); }
+function publica() {
+  const h = location.hash; if (h === '#v') { PUB = {}; verificarPintar(); return true; }
+  if (!h.startsWith('#f=')) return false; PUB = { t: h.slice(3) };
+  if (/^[0-9a-f]{64}$/.test(PUB.t)) pubPintar(); else pubFin('err', 'El enlace está incompleto. Ábralo directamente desde el correo.'); return true;
+}
+addEventListener('hashchange', () => location.reload());
 window.addEventListener('beforeunload', (e) => { if (sucio) e.preventDefault(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
-puerta();
+if (!publica()) puerta();
 </script>
 </body>
 </html>
